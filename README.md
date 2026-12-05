@@ -1,0 +1,10 @@
+# Anthony Agyemang · Data Portfolio
+
+Source for my portfolio site: **https://aagyemang6.github.io**
+
+Projects featured:
+
+- [U.S. Hospital Readmissions Analytics Pipeline](https://github.com/aagyemang6/cms-readmissions-pipeline): Python, BigQuery, dbt and Tableau
+- [Northwind BI: SQL, Python and Tableau](https://github.com/aagyemang6/northwind-bi-sql-python-tableau): T-SQL, Python and Tableau Public
+
+Plain HTML and CSS, hosted on GitHub Pages.

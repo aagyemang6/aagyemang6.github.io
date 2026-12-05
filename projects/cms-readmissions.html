@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hospital Readmissions Pipeline · Anthony Agyemang</title>
+  <meta name="description" content="End-to-end analytics pipeline on public CMS hospital readmissions data: Python, BigQuery, dbt and Tableau.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hospital Readmissions Pipeline · Anthony Agyemang">
+  <meta property="og:description" content="End-to-end analytics pipeline on public CMS hospital readmissions data: Python, BigQuery, dbt and Tableau.">
+  <meta property="og:url" content="https://aagyemang6.github.io/projects/cms-readmissions.html">
+  <meta property="og:image" content="https://aagyemang6.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anthony Agyemang, Data Analyst and Analytics Engineering portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d3461'/><text x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'>AA</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Anthony Agyemang<span>.</span></a>
+    <div class="nav-links">
+      <a href="../index.html#projects" class="keep">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact" class="keep">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="case-hero">
+    <a class="back" href="../index.html#projects">← All projects</a>
+    <div class="eyebrow">Case study · Healthcare analytics</div>
+    <h1>U.S. Hospital Readmissions Analytics Pipeline</h1>
+    <p class="lead">An end-to-end pipeline that finds which U.S. hospitals have worse-than-expected 30-day readmissions, and what they have in common.</p>
+    <div class="btns">
+      <a class="btn primary" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/us_hospital_readmissions/ReadmissionsDashboard" target="_blank" rel="noopener">Open live dashboard ↗</a>
+      <a class="btn" href="https://github.com/aagyemang6/cms-readmissions-pipeline" target="_blank" rel="noopener">View on GitHub ↗</a>
+    </div>
+
+    <div class="meta">
+      <div><h4>My role</h4>Solo, end to end</div>
+      <div><h4>Audience</h4>Hospital quality, operations &amp; finance leaders</div>
+      <div><h4>Stack</h4>Python · BigQuery · dbt · SQL · Tableau</div>
+      <div><h4>Data</h4>CMS Provider Data Catalog, 2021–2024</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>90K+</b><span>raw rows across 3 CMS files</span></div>
+      <div class="stat"><b>3,055</b><span>hospitals · 6 conditions</span></div>
+      <div class="stat"><b>28</b><span>data tests, all passing</span></div>
+      <div class="stat"><b>221</b><span>hospitals flagged for follow-up</span></div>
+    </div>
+  </header>
+
+  <!-- Overview -->
+  <section class="case-section case-grid">
+    <h2>Overview</h2>
+    <div class="prose">
+      <p>Medicare cuts payments by up to <strong>3%</strong> to hospitals with too many readmissions, under the Hospital Readmissions Reduction Program. For a hospital, that makes readmissions a quality problem and a financial one.</p>
+      <p><strong>The question:</strong> which U.S. hospitals have worse-than-expected 30-day readmissions, and do they share traits such as ownership type, state or overall star rating?</p>
+      <p>I built the full pipeline myself, from loading the public CMS files to a published dashboard. Every number on the dashboard matches a versioned SQL query in the repo.</p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section class="case-section case-grid">
+    <h2>How it works</h2>
+    <div>
+      <div class="flow">
+        <div class="step"><b>CMS CSVs</b><span>3 public files</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Python loader</b><span>re-runnable load</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>BigQuery raw</b><span>untouched text copy</span></div>
+        <div class="arrow">→</div>
+        <div class="step hl"><b>dbt staging</b><span>typed, cleaned, tested</span></div>
+        <div class="arrow">→</div>
+        <div class="step hl"><b>dbt marts</b><span>star schema</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Tableau</b><span>live dashboard</span></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>Load:</strong> a Python script loads each CMS file into BigQuery unchanged, with every column as text, so the raw data is always available to check against. It is safe to re-run.</li>
+          <li><strong>Clean:</strong> one dbt staging model per source renames columns, converts types, and turns CMS codes like <code>"Not Available"</code> into proper NULLs.</li>
+          <li><strong>Model:</strong> a star schema with a fact table (<code>fct_readmissions</code>, 18,330 rows: one per hospital per condition), a hospital dimension (<code>dim_hospitals</code>, 5,472 rows), and a summary table for the dashboard (3,055 hospitals).</li>
+          <li><strong>Test:</strong> 28 dbt tests check uniqueness, missing values, allowed values and cross-column business rules, such as readmissions never exceeding discharges.</li>
+          <li><strong>Analyze &amp; present:</strong> one SQL file per question, written up in a findings report, and a one-page interactive Tableau dashboard.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Findings -->
+  <section class="case-section case-grid">
+    <h2>What the data showed</h2>
+    <div>
+      <p class="muted" style="max-width:720px">From 11,720 published readmission ratios across 3,055 hospitals (July 2021 to June 2024). A ratio above 1.0 means more readmissions than CMS expected for that hospital's patients.</p>
+
+      <div class="panel">
+        <div class="panel-title">1. Star rating is the strongest signal</div>
+        <p class="muted" style="margin:0 0 14px">Average excess readmission ratio by CMS overall star rating</p>
+        <svg viewBox="0 0 620 230" role="img" aria-label="Diverging bar chart: 1-star hospitals average 4.8% more readmissions than expected, 2-star 2.4% more, 3-star 0.6% more, 4-star 1.4% fewer, 5-star 3.2% fewer.">
+          <line x1="340" y1="15" x2="340" y2="224" stroke="#b9bfca" stroke-dasharray="4 4"/>
+          <text x="340" y="10" class="chart-text" text-anchor="middle" style="font-size:11px">as expected (1.0)</text>
+          <g>
+            <text x="80" y="40" class="chart-text" text-anchor="end">1 star</text>
+            <rect x="340" y="22" width="192" height="28" rx="4" fill="#d9622b"/>
+            <text x="540" y="41" class="chart-val">+4.8%</text>
+
+            <text x="80" y="82" class="chart-text" text-anchor="end">2 stars</text>
+            <rect x="340" y="64" width="96" height="28" rx="4" fill="#d9622b"/>
+            <text x="444" y="83" class="chart-val">+2.4%</text>
+
+            <text x="80" y="124" class="chart-text" text-anchor="end">3 stars</text>
+            <rect x="340" y="106" width="24" height="28" rx="4" fill="#d9622b"/>
+            <text x="372" y="125" class="chart-val">+0.6%</text>
+
+            <text x="80" y="166" class="chart-text" text-anchor="end">4 stars</text>
+            <rect x="284" y="148" width="56" height="28" rx="4" fill="#2f6db5"/>
+            <text x="276" y="167" class="chart-val" text-anchor="end">−1.4%</text>
+
+            <text x="80" y="208" class="chart-text" text-anchor="end">5 stars</text>
+            <rect x="212" y="190" width="128" height="28" rx="4" fill="#2f6db5"/>
+            <text x="204" y="209" class="chart-val" text-anchor="end">−3.2%</text>
+          </g>
+        </svg>
+        <div class="legend"><span><i style="background:#d9622b"></i>More readmissions than expected</span><span><i style="background:#2f6db5"></i>Fewer than expected</span></div>
+        <p class="panel-note">32% of one-star hospitals are worse than expected on every condition, against 2% of five-star hospitals. Readmissions feed into star ratings, so part of this link is built in; the useful point is how large and consistent the gap is.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">2. For-profit hospitals do worse on all six conditions</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Ownership</th><th class="num">Hospitals</th><th class="num">Avg. ratio</th><th class="num">95% range</th><th class="num">Worse on every condition</th></tr></thead>
+            <tbody>
+              <tr class="top"><td>For-profit</td><td class="num">424</td><td class="num">1.016</td><td class="num">1.012–1.021</td><td class="num">13.0%</td></tr>
+              <tr><td>Government</td><td class="num">296</td><td class="num">1.002</td><td class="num">0.997–1.006</td><td class="num">9.1%</td></tr>
+              <tr><td>Non-profit</td><td class="num">1,646</td><td class="num">0.999</td><td class="num">0.997–1.001</td><td class="num">8.3%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">The confidence ranges don't overlap, so the gap is unlikely to be chance, but it is small: about 1.7% more readmissions than expected. Comparing within each condition rules out a different case mix as the explanation.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">3. Geography matters</div>
+        <p class="muted" style="margin:0">Average ratio, states with at least 15 qualifying hospitals</p>
+        <div class="split">
+          <div>
+            <ul class="rank">
+              <li><span>Massachusetts</span><span class="bar" style="background:#d9622b;width:100%"></span><span class="v">1.037</span></li>
+              <li><span>New Jersey</span><span class="bar" style="background:#d9622b;width:73%"></span><span class="v">1.027</span></li>
+              <li><span>Florida</span><span class="bar" style="background:#d9622b;width:59%"></span><span class="v">1.022</span></li>
+              <li><span>Illinois</span><span class="bar" style="background:#d9622b;width:49%"></span><span class="v">1.018</span></li>
+            </ul>
+          </div>
+          <div>
+            <ul class="rank">
+              <li><span>Utah</span><span class="bar" style="background:#2f6db5;width:100%"></span><span class="v">0.958</span></li>
+              <li><span>Oregon</span><span class="bar" style="background:#2f6db5;width:93%"></span><span class="v">0.961</span></li>
+              <li><span>Washington</span><span class="bar" style="background:#2f6db5;width:86%"></span><span class="v">0.964</span></li>
+              <li><span>Colorado</span><span class="bar" style="background:#2f6db5;width:71%"></span><span class="v">0.970</span></li>
+            </ul>
+          </div>
+        </div>
+        <p class="panel-note">In Massachusetts and New Jersey about 1 in 4 hospitals is worse than expected on every condition; in Washington, Oregon and Utah, none are.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">4. A short, actionable list</div>
+        <p style="margin:0"><strong>221 hospitals (9%)</strong> are worse than expected on every condition they're measured on. They average 2.35 stars, against 3.26 for the rest, and are more often for-profit (25% against 17%). That's a manageable list for targeted follow-up programs, and it's filterable on the dashboard.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dashboard -->
+  <section class="case-section case-grid">
+    <h2>The dashboard</h2>
+    <div>
+      <p class="prose">A one-page dashboard for a hospital quality or operations leader: headline numbers, a state map, the star-rating chart, an ownership × condition heatmap, and the list of the 221 consistently worse hospitals. Clicking a state filters the list.</p>
+      <a class="embed" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/us_hospital_readmissions/ReadmissionsDashboard" target="_blank" rel="noopener">
+        <img src="https://public.tableau.com/static/images/us/us_hospital_readmissions/ReadmissionsDashboard/1.png" alt="U.S. Hospital Readmissions dashboard: headline numbers, state map, star rating chart, ownership by condition heatmap, and the list of consistently worse hospitals" loading="lazy">
+        <span class="embed-cta">Open the interactive dashboard on Tableau Public ↗</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- Challenges -->
+  <section class="case-section case-grid">
+    <h2>Challenges &amp; decisions</h2>
+    <div class="prose">
+      <ul>
+        <li><strong>36% of ratios were missing, by design.</strong> CMS hides values for hospitals with fewer than 25 cases. I kept them as NULL rather than 0 or 1 so they couldn't skew averages, and stated plainly that results describe hospitals with enough volume to measure.</li>
+        <li><strong>37 hospitals had no directory record</strong>, likely closed or merged. 29 had published ratios, so instead of dropping them I kept them with a flag (<code>is_in_hospital_directory = false</code>).</li>
+        <li><strong>Small groups don't compare well.</strong> I grouped CMS's 10 ownership types into 4, and reported 95% confidence ranges so a reader can see which gaps are real.</li>
+        <li><strong>Leading zeros matter.</strong> Facility IDs and ZIP codes stay as text so values like <code>01234</code> survive the joins.</li>
+        <li><strong>Tableau Public can't read BigQuery</strong>, so a small export script writes the dashboard tables to CSV.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>What I learned</h2>
+    <div class="prose">
+      <p>The pipeline was the easy part to describe and the hard part to get right. Most of the work was deciding what the data actually means: what a missing value represents, which hospitals belong in a comparison, and how to word a finding so it doesn't claim more than the data supports. These results are associations, not causes, and the write-up says so.</p>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="next-project">
+      <div>
+        <div class="eyebrow">Next project</div>
+        <h2 style="margin:0">Northwind BI: SQL, Python &amp; Tableau</h2>
+      </div>
+      <a class="btn primary" href="northwind-bi.html">View case study →</a>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Anthony Agyemang · <a href="../index.html">Back to portfolio</a></footer>
+</body>
+</html>

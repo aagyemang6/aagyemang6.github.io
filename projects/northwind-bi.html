@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwind BI · Anthony Agyemang</title>
+  <meta name="description" content="BI developer assessment: T-SQL stored procedures and views, a Python JSON-to-CSV transform, and a Tableau sales dashboard on Northwind.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Northwind BI · Anthony Agyemang">
+  <meta property="og:description" content="BI developer assessment: T-SQL stored procedures and views, a Python JSON-to-CSV transform, and a Tableau sales dashboard on Northwind.">
+  <meta property="og:url" content="https://aagyemang6.github.io/projects/northwind-bi.html">
+  <meta property="og:image" content="https://aagyemang6.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anthony Agyemang, Data Analyst and Analytics Engineering portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d3461'/><text x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'>AA</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Anthony Agyemang<span>.</span></a>
+    <div class="nav-links">
+      <a href="../index.html#projects" class="keep">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact" class="keep">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="case-hero">
+    <a class="back" href="../index.html#projects">← All projects</a>
+    <div class="eyebrow">Case study · Business intelligence</div>
+    <h1>Northwind BI: SQL, Python &amp; Tableau</h1>
+    <p class="lead">Three business intelligence tasks I completed for a BI developer take-home assessment: parameterized SQL reporting, reshaping messy API data, and a sales dashboard.</p>
+    <div class="btns">
+      <a class="btn" href="https://github.com/aagyemang6/northwind-bi-sql-python-tableau" target="_blank" rel="noopener">View on GitHub ↗</a>
+      <a class="btn primary" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/northwind_sales_dashboard_public/NorthwindSalesDashboard" target="_blank" rel="noopener">Live dashboard ↗</a>
+    </div>
+
+    <div class="meta">
+      <div><h4>My role</h4>Solo, take-home assessment</div>
+      <div><h4>Date</h4>February 2026</div>
+      <div><h4>Stack</h4>SQL Server (T-SQL) · Python 3 · SQLite · Tableau Public</div>
+      <div><h4>Data</h4>Microsoft's Northwind sample database</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>3</b><span>core tasks + 1 bonus</span></div>
+      <div class="stat"><b>3 / 3</b><span>stored procedure test cases passing</span></div>
+      <div class="stat"><b>7</b><span>tables joined into one reporting view</span></div>
+      <div class="stat"><b>0</b><span>third-party Python packages needed</span></div>
+    </div>
+  </header>
+
+  <section class="case-section case-grid">
+    <h2>Overview</h2>
+    <div class="prose">
+      <p>Northwind is Microsoft's sample database for a small trading company: orders, customers, employees, products and suppliers. The assessment asked for the everyday work of a BI developer, and I treated each task as if it were going to production, with tests, clear assumptions and documented limits.</p>
+      <p><strong>Who it's for:</strong> sales managers and business users who need rankings, clean extracts and a dashboard they can filter themselves.</p>
+    </div>
+  </section>
+
+  <!-- Task 1 -->
+  <section class="case-section case-grid">
+    <div>
+      <div class="task-num">Task 1</div>
+      <h2>Ranking employees by monthly net sales</h2>
+    </div>
+    <div>
+      <p class="prose">A stored procedure that takes a year-month and a minimum sales threshold, and returns each qualifying employee's net sales and order count, ranked highest to lowest.</p>
+<pre class="code"><span class="k">SELECT</span>
+    e.FirstName, e.LastName,
+    <span class="f">SUM</span>(od.UnitPrice * od.Quantity * (1 - od.Discount)) <span class="k">AS</span> [Total NetSales],
+    <span class="f">COUNT</span>(<span class="k">DISTINCT</span> o.OrderID)                         <span class="k">AS</span> [Order Count],
+    <span class="f">RANK</span>() <span class="k">OVER</span> (<span class="k">ORDER BY</span> <span class="f">SUM</span>(...) <span class="k">DESC</span>)            <span class="k">AS</span> [Rank]
+<span class="k">FROM</span> Employees e
+<span class="k">JOIN</span> Orders o           <span class="k">ON</span> e.EmployeeID = o.EmployeeID
+<span class="k">JOIN</span> [Order Details] od <span class="k">ON</span> o.OrderID   = od.OrderID
+<span class="k">WHERE</span> <span class="f">CONVERT</span>(<span class="k">VARCHAR</span>(6), o.OrderDate, 112) = @YM   <span class="c">-- e.g. 199803</span>
+<span class="k">GROUP BY</span> e.EmployeeID, e.FirstName, e.LastName
+<span class="k">HAVING</span> <span class="f">SUM</span>(...) &gt;= @MinNetSales                     <span class="c">-- filter totals, not rows</span></pre>
+      <div class="prose">
+        <ul>
+          <li><strong><code>HAVING</code>, not <code>WHERE</code></strong>, because the threshold applies to each employee's total, not to individual orders.</li>
+          <li><strong><code>RANK()</code></strong> so employees with equal sales share a rank; ties are then ordered by last name.</li>
+          <li><strong><code>COUNT(DISTINCT OrderID)</code></strong> counts orders, not order lines.</li>
+        </ul>
+      </div>
+      <div class="panel">
+        <div class="panel-title">Test result: March 1998, minimum $7,500</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th class="num">Rank</th><th>Employee</th><th class="num">Net sales</th><th class="num">Orders</th></tr></thead>
+            <tbody>
+              <tr class="top"><td class="num">1</td><td>Nancy Davolio</td><td class="num">$24,827.45</td><td class="num">11</td></tr>
+              <tr><td class="num">2</td><td>Laura Callahan</td><td class="num">$20,728.13</td><td class="num">10</td></tr>
+              <tr><td class="num">3</td><td>Janet Leverling</td><td class="num">$16,360.12</td><td class="num">12</td></tr>
+              <tr><td class="num">4</td><td>Andrew Fuller</td><td class="num">$13,937.64</td><td class="num">9</td></tr>
+              <tr><td class="num">5</td><td>Margaret Peacock</td><td class="num">$8,298.45</td><td class="num">12</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">One of three test cases in the repo, all passing.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Task 2 -->
+  <section class="case-section case-grid">
+    <div>
+      <div class="task-num">Task 2 · Bonus</div>
+      <h2>A reporting view of dayparts</h2>
+    </div>
+    <div class="prose">
+      <p>A view over a time-slot lookup table that labels each part of the day (Morning, Afternoon, Night, Grave) with readable hours like <code>5AM - 11AM</code>, in a fixed sort order. <code>CASE</code> expressions convert 24-hour values to 12-hour labels, with midnight and noon handled explicitly.</p>
+      <p><strong>Known limit I documented:</strong> the view assumes one row per daypart. If the table kept a history of changed hours, it would need <code>ROW_NUMBER()</code> over an effective date to pick the latest row.</p>
+    </div>
+  </section>
+
+  <!-- Task 3 -->
+  <section class="case-section case-grid">
+    <div>
+      <div class="task-num">Task 3</div>
+      <h2>Flattening nested JSON into a CSV</h2>
+    </div>
+    <div>
+      <p class="prose">A customer extract arrived as nested JSON, with any number of locations per customer. The goal was a flat table with one row per location. My script walks the structure customer by customer and writes the CSV with Python's built-in <code>csv</code> module, which safely quotes any field containing a comma.</p>
+      <div class="split">
+        <div>
+          <div class="panel-title">Before: nested JSON</div>
+<pre class="code">{"id": "CUS0001", "loc": {"locations": [
+  {"locations": {
+     "IsPrimary": <span class="k">true</span>,
+     "Phone": <span class="s">"(555) 010-2000"</span>,
+     "Address1": <span class="s">"100 Main St"</span>,
+     "Address2": <span class="s">"Ste 200"</span> }},
+  {"locations": { ... }},
+  {"locations": { ... }}
+]}}</pre>
+        </div>
+        <div>
+          <div class="panel-title">After: one row per location</div>
+<pre class="code"><span class="c">CustomerId,IsPrimary,Phone,Address</span>
+CUS0001,true,(555) 010-2000,
+  100 Main St Ste 200
+CUS0001,false,(555) 010-2000,
+  250 Oak Ave Bldg 3
+CUS0001,false,(555) 010-2099,
+  18 Pine Rd</pre>
+        </div>
+      </div>
+      <p class="panel-note">The sample in the repo is made-up data with the same structure as the original extract.</p>
+    </div>
+  </section>
+
+  <!-- Task 4 -->
+  <section class="case-section case-grid">
+    <div>
+      <div class="task-num">Task 4</div>
+      <h2>Top Sales dashboard in Tableau</h2>
+    </div>
+    <div>
+      <div class="flow">
+        <div class="step"><b>7 Northwind tables</b><span>orders, lines, customers, employees, products, categories, suppliers</span></div>
+        <div class="arrow">→</div>
+        <div class="step hl"><b>One SQL view</b><span>net sales per order line</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Tableau extract</b><span>Top Sales dashboard</span></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>One flat reporting view</strong> joins seven tables and calculates net sales per line, so the dashboard needs no logic of its own.</li>
+          <li><strong>Inner join</strong> between orders and order lines (every sale needs both); <strong>left joins</strong> for descriptive tables, so a missing lookup never drops a sale from the totals.</li>
+          <li>The dashboard shows <strong>top 10 sales by country, product category and customer</strong>, plus a detail table, with filters for year and country.</li>
+          <li><strong>Public version:</strong> Tableau Public can't connect to SQL Server, so I wrote a Python script that rebuilds the same reporting view from Microsoft's install script in SQLite and exports it to CSV. Its totals match the stored procedure's test results.</li>
+        </ul>
+      </div>
+      <a class="embed" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/northwind_sales_dashboard_public/NorthwindSalesDashboard" target="_blank" rel="noopener">
+        <img src="https://public.tableau.com/static/images/no/northwind_sales_dashboard_public/NorthwindSalesDashboard/1.png" alt="Northwind Sales Dashboard: net sales, orders, customers and average order value, monthly sales, and net sales by country, category, employee and customer" loading="lazy">
+        <span class="embed-cta">Open the interactive dashboard on Tableau Public ↗</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>What I learned</h2>
+    <div class="prose">
+      <p>Small tasks still need care: deciding where a filter belongs, how ties should rank, and which joins can silently lose data. Writing tests and documenting known limits made the work easy for a reviewer to trust and check.</p>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="next-project">
+      <div>
+        <div class="eyebrow">Previous project</div>
+        <h2 style="margin:0">U.S. Hospital Readmissions Analytics Pipeline</h2>
+      </div>
+      <a class="btn primary" href="cms-readmissions.html">View case study →</a>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Anthony Agyemang · <a href="../index.html">Back to portfolio</a></footer>
+</body>
+</html>
