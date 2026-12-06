@@ -9,3 +9,5 @@ Projects featured:
 - [Email A/B Test: Analysis and Launch Recommendation](https://github.com/aagyemang6/email-campaign-ab-test): Snowflake, dbt and Python statistics, with an interactive campaign planner
 
 Plain HTML and CSS, hosted on GitHub Pages.
+
+After editing `styles.css`, run `./bump-css-version.sh` before committing. It stamps each page's stylesheet link with a hash of the file (`styles.css?v=…`), so visitors get the new styles right away instead of a cached copy.
