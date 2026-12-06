@@ -39,7 +39,7 @@
     <a class="back" href="../index.html#projects">← All projects</a>
     <div class="eyebrow">Case study · Business intelligence</div>
     <h1>Northwind BI: SQL, Python &amp; Tableau</h1>
-    <p class="lead">Three business intelligence tasks I completed for a BI developer take-home assessment: parameterized SQL reporting, reshaping messy API data, and a sales dashboard.</p>
+    <p class="lead">Three business intelligence tasks I completed for a BI developer take-home assessment (parameterized SQL reporting, reshaping messy API data, and a sales dashboard), then a business analysis of the same data: who Northwind depends on, and why orders ship late.</p>
     <div class="btns">
       <a class="btn" href="https://github.com/aagyemang6/northwind-bi-sql-python-tableau" target="_blank" rel="noopener">View on GitHub ↗</a>
       <a class="btn primary" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/northwind_sales_dashboard_public/NorthwindSalesDashboard" target="_blank" rel="noopener">Live dashboard ↗</a>
@@ -47,15 +47,15 @@
 
     <div class="meta">
       <div><h4>My role</h4>Solo, take-home assessment</div>
-      <div><h4>Date</h4>February 2026</div>
+      <div><h4>Date</h4>February 2026, analysis added December 2026</div>
       <div><h4>Stack</h4>SQL Server (T-SQL) · Python 3 · SQLite · Tableau Public</div>
       <div><h4>Data</h4>Microsoft's Northwind sample database</div>
     </div>
 
     <div class="stats">
-      <div class="stat"><b>3</b><span>core tasks + 1 bonus</span></div>
+      <div class="stat"><b>25%</b><span>of sales from the top 3 of 89 customers</span></div>
+      <div class="stat"><b>17.6%</b><span>of rush orders ship late, vs 3.7% of standard</span></div>
       <div class="stat"><b>3 / 3</b><span>stored procedure test cases passing</span></div>
-      <div class="stat"><b>7</b><span>tables joined into one reporting view</span></div>
       <div class="stat"><b>0</b><span>third-party Python packages needed</span></div>
     </div>
   </header>
@@ -84,7 +84,8 @@
 <span class="k">FROM</span> Employees e
 <span class="k">JOIN</span> Orders o           <span class="k">ON</span> e.EmployeeID = o.EmployeeID
 <span class="k">JOIN</span> [Order Details] od <span class="k">ON</span> o.OrderID   = od.OrderID
-<span class="k">WHERE</span> <span class="f">CONVERT</span>(<span class="k">VARCHAR</span>(6), o.OrderDate, 112) = @YM   <span class="c">-- e.g. 199803</span>
+<span class="k">WHERE</span> o.OrderDate &gt;= @MonthStart                     <span class="c">-- @YM = 199803 as a date range,</span>
+  <span class="k">AND</span> o.OrderDate &lt;  @NextMonthStart                 <span class="c">-- so an index on OrderDate works</span>
 <span class="k">GROUP BY</span> e.EmployeeID, e.FirstName, e.LastName
 <span class="k">HAVING</span> <span class="f">SUM</span>(...) &gt;= @MinNetSales                     <span class="c">-- filter totals, not rows</span></pre>
       <div class="prose">
@@ -92,6 +93,7 @@
           <li><strong><code>HAVING</code>, not <code>WHERE</code></strong>, because the threshold applies to each employee's total, not to individual orders.</li>
           <li><strong><code>RANK()</code></strong> so employees with equal sales share a rank; ties are then ordered by last name.</li>
           <li><strong><code>COUNT(DISTINCT OrderID)</code></strong> counts orders, not order lines.</li>
+          <li><strong>A date range, not a converted date,</strong> so SQL Server can use an index on <code>OrderDate</code>; a malformed month such as <code>199713</code> raises a clear error.</li>
         </ul>
       </div>
       <div class="panel">
@@ -190,10 +192,52 @@ CUS0001,false,(555) 010-2099,
     </div>
   </section>
 
+  <!-- Business findings -->
+  <section class="case-section case-grid">
+    <div>
+      <div class="task-num">Beyond the brief</div>
+      <h2>What the data says about the business</h2>
+    </div>
+    <div>
+      <p class="prose">The assessment stopped at reporting. Afterwards I asked two questions a sales or operations manager would care about, answered them with a standard-library Python script and two permutation tests, and wrote up the results with recommendations.</p>
+
+      <div class="panel">
+        <div class="panel-title">1. A quarter of sales comes from three customers, and the share is rising</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Customers</th><th class="num">Share of net sales</th></tr></thead>
+            <tbody>
+              <tr class="top"><td>Top 3 of 89</td><td class="num">25.2%</td></tr>
+              <tr><td>Top 10</td><td class="num">45.0%</td></tr>
+              <tr><td>Bottom half (45 customers)</td><td class="num">12.1%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">Sales more than doubled year on year (+121% for January to April), and the top 10's share rose from 46.5% to 54.5%. One of them, Mère Paillarde, usually orders every 18 days but hadn't ordered in 188: worth a call this week, and a sign that every customer needs a "days since last order against usual gap" alert.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">2. Late shipments are a process problem, not a people problem</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Delivery window</th><th class="num">Orders</th><th class="num">Median days to ship</th><th class="num">Late rate</th></tr></thead>
+            <tbody>
+              <tr class="top"><td>14 days (rush)</td><td class="num">68</td><td class="num">8</td><td class="num">17.6%</td></tr>
+              <tr><td>28 days</td><td class="num">682</td><td class="num">7</td><td class="num">3.7%</td></tr>
+              <tr><td>42 days</td><td class="num">59</td><td class="num">7</td><td class="num">0.0%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">Rush orders get no priority: they ship as slowly as everything else, and one order in eight takes more than two weeks. The gap is far beyond chance (p &lt; 0.0001). Late rates by employee range from 1.7% to 9.5%, but a permutation test shows that spread is what chance would produce (p = 0.54), so it shouldn't go into anyone's scorecard. The fix is to pick 14-day orders first.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="case-section case-grid">
     <h2>What I learned</h2>
     <div class="prose">
       <p>Small tasks still need care: deciding where a filter belongs, how ties should rank, and which joins can silently lose data. Writing tests and documenting known limits made the work easy for a reviewer to trust and check.</p>
+      <p>Going back to the same data with a business question taught me more than the brief did. The obvious reading (some employees ship late more often) was wrong once I tested it against chance; the real cause was in the process, where the data had been all along.</p>
     </div>
   </section>
 
