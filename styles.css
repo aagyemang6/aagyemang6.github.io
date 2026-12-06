@@ -125,6 +125,24 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--navy-soft)
 .contact { text-align: center; }
 .contact .lead { margin: 0 auto; }
 .contact .btns { justify-content: center; }
+.contact-menu { position: relative; }
+.contact-menu summary { list-style: none; cursor: pointer; }
+.contact-menu summary::-webkit-details-marker { display: none; }
+.contact-menu summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+.contact-menu[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+.contact-menu .menu {
+  position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 10;
+  min-width: 230px; padding: 6px; text-align: left;
+  background: #fff; border: 1px solid var(--line); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(20, 30, 50, .12);
+}
+.contact-menu .menu-label { padding: 8px 12px 6px; font-size: 0.82rem; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.contact-menu .menu a { display: block; padding: 9px 12px; border-radius: 8px; font-weight: 600; text-decoration: none; }
+.contact-menu .menu a:hover, .contact-menu .menu a:focus-visible { background: var(--navy-soft); }
+@media (max-width: 520px) {
+  #email-menu .menu { left: 0; transform: none; }
+  #phone-menu .menu { left: auto; right: 0; transform: none; }
+}
 footer { padding: 32px 0 48px; text-align: center; color: var(--muted); font-size: 0.88rem; }
 
 /* ===== Case study pages ===== */

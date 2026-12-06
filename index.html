@@ -159,9 +159,25 @@
     <div class="wrap">
       <div class="eyebrow">Contact</div>
       <h2>Let's talk.</h2>
-      <p class="lead">I'm open to data analyst and analytics engineering roles. The best way to reach me is by email.</p>
+      <p class="lead">I'm open to data analyst and analytics engineering roles. Email or call me anytime.</p>
       <div class="btns">
-        <a class="btn primary" href="mailto:anthonyagyemang.711@gmail.com">Email me</a>
+        <details class="contact-menu" id="email-menu">
+          <summary class="btn primary">Email me</summary>
+          <div class="menu" role="menu">
+            <div class="menu-label">anthonyagyemang.711@gmail.com</div>
+            <a role="menuitem" href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=anthonyagyemang.711@gmail.com" target="_blank" rel="noopener">Gmail</a>
+            <a role="menuitem" href="https://outlook.live.com/mail/0/deeplink/compose?to=anthonyagyemang.711@gmail.com" target="_blank" rel="noopener">Outlook</a>
+            <a role="menuitem" href="mailto:anthonyagyemang.711@gmail.com">Other mail app</a>
+          </div>
+        </details>
+        <details class="contact-menu" id="phone-menu">
+          <summary class="btn">Call me</summary>
+          <div class="menu" role="menu">
+            <div class="menu-label">(469) 901-0475</div>
+            <a role="menuitem" href="tel:+14699010475">Call</a>
+            <a role="menuitem" href="sms:+14699010475">Text</a>
+          </div>
+        </details>
         <a class="btn" href="https://github.com/aagyemang6" target="_blank" rel="noopener">GitHub</a>
         <a class="btn" href="https://www.linkedin.com/in/anthony-agyemang-4a8788219" target="_blank" rel="noopener">LinkedIn</a>
       </div>
@@ -170,5 +186,18 @@
 </main>
 
 <footer>© 2026 Anthony Agyemang · <a href="https://www.linkedin.com/in/anthony-agyemang-4a8788219" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aagyemang6" target="_blank" rel="noopener">GitHub</a></footer>
+<script>
+  // Only one contact menu open at a time, and a click outside or Escape closes it.
+  const menus = document.querySelectorAll('.contact-menu');
+  menus.forEach((m) => m.addEventListener('toggle', () => {
+    if (m.open) menus.forEach((o) => { if (o !== m) o.open = false; });
+  }));
+  document.addEventListener('click', (e) => {
+    menus.forEach((m) => { if (!m.contains(e.target) || e.target.closest('.menu a')) m.open = false; });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') menus.forEach((m) => { m.open = false; });
+  });
+</script>
 </body>
 </html>
