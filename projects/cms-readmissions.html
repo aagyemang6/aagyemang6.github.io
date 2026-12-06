@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hospital Readmissions Pipeline · Anthony Agyemang</title>
-  <meta name="description" content="End-to-end analytics pipeline on public CMS hospital readmissions data: Python, BigQuery, dbt and Tableau.">
+  <meta name="description" content="End-to-end analytics pipeline on public CMS hospital readmissions data that sizes $336M in Medicare penalties and tests which findings survive chance: Python, BigQuery, dbt and Tableau.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hospital Readmissions Pipeline · Anthony Agyemang">
-  <meta property="og:description" content="End-to-end analytics pipeline on public CMS hospital readmissions data: Python, BigQuery, dbt and Tableau.">
+  <meta property="og:description" content="End-to-end analytics pipeline on public CMS hospital readmissions data that sizes $336M in Medicare penalties and tests which findings survive chance: Python, BigQuery, dbt and Tableau.">
   <meta property="og:url" content="https://aagyemang6.github.io/projects/cms-readmissions.html">
   <meta property="og:image" content="https://aagyemang6.github.io/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -39,7 +39,7 @@
     <a class="back" href="../index.html#projects">← All projects</a>
     <div class="eyebrow">Case study · Healthcare analytics</div>
     <h1>U.S. Hospital Readmissions Analytics Pipeline</h1>
-    <p class="lead">An end-to-end pipeline that finds which U.S. hospitals have worse-than-expected 30-day readmissions, and what they have in common.</p>
+    <p class="lead">An end-to-end pipeline that finds which U.S. hospitals have worse-than-expected 30-day readmissions, what the Medicare penalties cost them, and which problem hospitals are real rather than unlucky.</p>
     <div class="btns">
       <a class="btn primary" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/us_hospital_readmissions/ReadmissionsDashboard" target="_blank" rel="noopener">Open live dashboard ↗</a>
       <a class="btn" href="https://github.com/aagyemang6/cms-readmissions-pipeline" target="_blank" rel="noopener">View on GitHub ↗</a>
@@ -49,14 +49,14 @@
       <div><h4>My role</h4>Solo, end to end</div>
       <div><h4>Audience</h4>Hospital quality, operations &amp; finance leaders</div>
       <div><h4>Stack</h4>Python · BigQuery · dbt · SQL · Tableau</div>
-      <div><h4>Data</h4>CMS Provider Data Catalog, 2021–2024</div>
+      <div><h4>Data</h4>8 public CMS files, FY 2023–2026</div>
     </div>
 
     <div class="stats">
-      <div class="stat"><b>90K+</b><span>raw rows across 3 CMS files</span></div>
+      <div class="stat"><b>$336M</b><span>FY 2026 Medicare penalties sized</span></div>
       <div class="stat"><b>3,055</b><span>hospitals · 6 conditions</span></div>
-      <div class="stat"><b>28</b><span>data tests, all passing</span></div>
-      <div class="stat"><b>221</b><span>hospitals flagged for follow-up</span></div>
+      <div class="stat"><b>53</b><span>data tests, checked by CI</span></div>
+      <div class="stat"><b>32</b><span>hospitals flagged in two separate periods</span></div>
     </div>
   </header>
 
@@ -65,7 +65,7 @@
     <h2>Overview</h2>
     <div class="prose">
       <p>Medicare cuts payments by up to <strong>3%</strong> to hospitals with too many readmissions, under the Hospital Readmissions Reduction Program. For a hospital, that makes readmissions a quality problem and a financial one.</p>
-      <p><strong>The question:</strong> which U.S. hospitals have worse-than-expected 30-day readmissions, and do they share traits such as ownership type, state or overall star rating?</p>
+      <p><strong>The questions:</strong> which U.S. hospitals have worse-than-expected 30-day readmissions, do they share traits such as ownership type, state or star rating, and how many dollars do the penalties cost? Then the harder one: which of those hospitals have a lasting problem, and which just had an unlucky period?</p>
       <p>I built the full pipeline myself, from loading the public CMS files to a published dashboard. Every number on the dashboard matches a versioned SQL query in the repo.</p>
     </div>
   </section>
@@ -75,7 +75,7 @@
     <h2>How it works</h2>
     <div>
       <div class="flow">
-        <div class="step"><b>CMS CSVs</b><span>3 public files</span></div>
+        <div class="step"><b>CMS files</b><span>8 public files</span></div>
         <div class="arrow">→</div>
         <div class="step"><b>Python loader</b><span>re-runnable load</span></div>
         <div class="arrow">→</div>
@@ -89,11 +89,13 @@
       </div>
       <div class="prose">
         <ul>
-          <li><strong>Load:</strong> a Python script loads each CMS file into BigQuery unchanged, with every column as text, so the raw data is always available to check against. It is safe to re-run.</li>
+          <li><strong>Load:</strong> a Python script loads each CMS file into BigQuery unchanged, with every column as text, so the raw data is always available to check against. It reads four formats (CSV, the IPPS final rules' tab-separated text, a titled CSV and JSON from the CMS API) and is safe to re-run.</li>
           <li><strong>Clean:</strong> one dbt staging model per source renames columns, converts types, and turns CMS codes like <code>"Not Available"</code> into proper NULLs.</li>
-          <li><strong>Model:</strong> a star schema with a fact table (<code>fct_readmissions</code>, 18,330 rows: one per hospital per condition), a hospital dimension (<code>dim_hospitals</code>, 5,472 rows), and a summary table for the dashboard (3,055 hospitals).</li>
-          <li><strong>Test:</strong> 28 dbt tests check uniqueness, missing values, allowed values and cross-column business rules, such as readmissions never exceeding discharges.</li>
-          <li><strong>Analyze &amp; present:</strong> one SQL file per question, written up in a findings report, and a one-page interactive Tableau dashboard.</li>
+          <li><strong>Model:</strong> a star schema with a fact table (<code>fct_readmissions</code>, 18,330 rows: one per hospital per condition) and a hospital dimension (<code>dim_hospitals</code>, 5,472 rows), plus a penalty model that estimates each hospital's FY 2026 penalty in dollars, four program years stacked for the trend, and a summary table for the dashboard (3,055 hospitals).</li>
+          <li><strong>Test:</strong> 53 dbt tests check uniqueness, missing values, allowed values and cross-column business rules, such as readmissions never exceeding discharges, and that the four-year history rebuilds FY 2026 exactly.</li>
+          <li><strong>Analyze:</strong> one SQL file per question, a permutation test of how many problem hospitals chance alone would produce, and a weighted regression with clustered standard errors to test whether the ownership gap survives other explanations.</li>
+          <li><strong>Check:</strong> GitHub Actions lints the SQL, checks the dbt project and re-runs the chance test on every pull request, so a headline number can't change silently.</li>
+          <li><strong>Present:</strong> a findings report with recommendations, and a one-page interactive Tableau dashboard.</li>
         </ul>
       </div>
     </div>
@@ -106,7 +108,23 @@
       <p class="muted" style="max-width:720px">From 11,720 published readmission ratios across 3,055 hospitals (July 2021 to June 2024). A ratio above 1.0 means more readmissions than CMS expected for that hospital's patients.</p>
 
       <div class="panel">
-        <div class="panel-title">1. Star rating is the strongest signal</div>
+        <div class="panel-title">1. The penalties cost hospitals an estimated $336 million in FY 2026</div>
+        <p class="muted" style="margin:0 0 14px">CMS publishes each hospital's payment cut, not the dollars. I estimated them the way Medicare pays: cases × case mix × the FY 2026 base rate, adjusted for local wages.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Group</th><th class="num">Hospitals</th><th class="num">Penalty</th><th class="num">Share of dollars</th><th class="num">Average each</th></tr></thead>
+            <tbody>
+              <tr class="top"><td>Clearly worse on every condition</td><td class="num">58</td><td class="num">$29.6M</td><td class="num">8.8%</td><td class="num">$510,000</td></tr>
+              <tr><td>Worse on every condition</td><td class="num">218</td><td class="num">$58.1M</td><td class="num">17.3%</td><td class="num">$267,000</td></tr>
+              <tr><td>All penalized hospitals</td><td class="num">2,304</td><td class="num">$336M</td><td class="num">100%</td><td class="num">$146,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">Checked two ways: the count of hospitals penalized 1% or more (240) matches the published FY 2026 figure, and applying the same cuts to total Medicare inpatient payments gives a 12% higher upper bound, as expected.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">2. Star rating is the strongest signal</div>
         <p class="muted" style="margin:0 0 14px">Average excess readmission ratio by CMS overall star rating</p>
         <svg viewBox="0 0 620 230" role="img" aria-label="Diverging bar chart: 1-star hospitals average 4.8% more readmissions than expected, 2-star 2.4% more, 3-star 0.6% more, 4-star 1.4% fewer, 5-star 3.2% fewer.">
           <line x1="340" y1="15" x2="340" y2="224" stroke="#b9bfca" stroke-dasharray="4 4"/>
@@ -138,22 +156,22 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title">2. For-profit hospitals do worse on all six conditions</div>
+        <div class="panel-title">3. The for-profit gap is real, but small, and it doesn't single out the worst</div>
         <div class="table-scroll">
           <table>
-            <thead><tr><th>Ownership</th><th class="num">Hospitals</th><th class="num">Avg. ratio</th><th class="num">95% range</th><th class="num">Worse on every condition</th></tr></thead>
+            <thead><tr><th>Weighted regression, controls added</th><th class="num">For-profit vs non-profit</th><th class="num">95% range</th></tr></thead>
             <tbody>
-              <tr class="top"><td>For-profit</td><td class="num">424</td><td class="num">1.016</td><td class="num">1.012–1.021</td><td class="num">13.0%</td></tr>
-              <tr><td>Government</td><td class="num">296</td><td class="num">1.002</td><td class="num">0.997–1.006</td><td class="num">9.1%</td></tr>
-              <tr><td>Non-profit</td><td class="num">1,646</td><td class="num">0.999</td><td class="num">0.997–1.001</td><td class="num">8.3%</td></tr>
+              <tr><td>Within condition</td><td class="num">+2.4 pts</td><td class="num">+1.6 to +3.3</td></tr>
+              <tr><td>+ state</td><td class="num">+2.3 pts</td><td class="num">+1.5 to +3.2</td></tr>
+              <tr class="top"><td>+ hospital size + share of low-income patients</td><td class="num">+2.0 pts</td><td class="num">+1.2 to +2.8</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="panel-note">The confidence ranges don't overlap, so the gap is unlikely to be chance, but it is small: about 1.7% more readmissions than expected. Comparing within each condition rules out a different case mix as the explanation.</p>
+        <p class="panel-note">For-profit hospitals run about 2 points more readmissions than expected, and the gap survives controls for state, size and patient income (standard errors clustered by hospital). But on the strictest list of problem hospitals they are no more common than anywhere else (21% against 17%), and non-profits pay most of the dollars ($243M of $336M). A broad, modest difference, not a targeting rule.</p>
       </div>
 
       <div class="panel">
-        <div class="panel-title">3. Geography matters</div>
+        <div class="panel-title">4. Geography matters</div>
         <p class="muted" style="margin:0">Average ratio, states with at least 15 qualifying hospitals</p>
         <div class="split">
           <div>
@@ -177,8 +195,33 @@
       </div>
 
       <div class="panel">
-        <div class="panel-title">4. A short, actionable list</div>
-        <p style="margin:0"><strong>221 hospitals (9%)</strong> are worse than expected on every condition they're measured on. They average 2.35 stars, against 3.26 for the rest, and are more often for-profit (25% against 17%). That's a manageable list for targeted follow-up programs, and it's filterable on the dashboard.</p>
+        <div class="panel-title">5. Half the "problem hospital" list could be luck, so I tested it</div>
+        <p class="muted" style="margin:0 0 14px">A permutation test shuffles each condition's ratios across hospitals 1,000 times and counts how many hospitals look consistently worse by chance alone.</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Worse on every condition, ratio above</th><th class="num">Hospitals found</th><th class="num">Expected by chance</th><th class="num">Found ÷ chance</th></tr></thead>
+            <tbody>
+              <tr><td>1.00</td><td class="num">221</td><td class="num">111</td><td class="num">2.0×</td></tr>
+              <tr class="top"><td>1.03 (stricter flag)</td><td class="num">58</td><td class="num">20</td><td class="num">2.9×</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">The pattern is real (no shuffle came close), but about half of the 221 could be there by chance. The stricter list of 58 is three times chance. Star rating predicts both lists; for-profit ownership predicts only the looser one.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">6. Being worst is only partly lasting</div>
+        <p style="margin:0 0 10px">I added three earlier program years and compared FY 2023 with FY 2026, which share no discharges. <strong>About 40% of a hospital's distance from average carries over; the rest fades.</strong> The FY 2023 worst hospitals improved, but by almost exactly what regression to the mean predicts, so the improvement is not evidence that anything worked.</p>
+        <p style="margin:0"><strong>32 hospitals were worse on every condition in both periods</strong>, 1.8 times what chance would produce. They carry $18.7 million a year in penalties, about $585,000 each: the steadiest target list in the analysis.</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">What I'd recommend</div>
+        <ul style="margin:0;padding-left:20px">
+          <li><strong>Target in three tiers,</strong> starting where the evidence is strongest: the 32 flagged in both periods ($18.7M), then the 58 clearly worse ($29.6M), then the full 221 ($58M).</li>
+          <li><strong>Judge any program against regression to the mean,</strong> not against the hospitals' own past. Hospitals chosen for being worst will look better three years later with no help at all.</li>
+          <li><strong>Use star rating as a quick screen</strong> where no readmission data is at hand, such as a newly acquired hospital.</li>
+        </ul>
       </div>
     </div>
   </section>
@@ -187,7 +230,7 @@
   <section class="case-section case-grid">
     <h2>The dashboard</h2>
     <div>
-      <p class="prose">A one-page dashboard for a hospital quality or operations leader: headline numbers, a state map, the star-rating chart, an ownership × condition heatmap, and the list of the 221 consistently worse hospitals. Clicking a state filters the list.</p>
+      <p class="prose">A one-page dashboard for a hospital quality or operations leader: four headline numbers with their chance baselines ($336M in penalties; 221, 58 and 32 problem hospitals), a state map, the star-rating chart, an ownership × condition heatmap, and the 58 clearly worse hospitals with each one's estimated penalty. Clicking a state filters the list.</p>
       <a class="embed" href="https://public.tableau.com/app/profile/anthony.agyemang/viz/us_hospital_readmissions/ReadmissionsDashboard" target="_blank" rel="noopener">
         <img src="https://public.tableau.com/static/images/us/us_hospital_readmissions/ReadmissionsDashboard/1.png" alt="U.S. Hospital Readmissions dashboard: headline numbers, state map, star rating chart, ownership by condition heatmap, and the list of consistently worse hospitals" loading="lazy">
         <span class="embed-cta">Open the interactive dashboard on Tableau Public ↗</span>
@@ -204,6 +247,9 @@
         <li><strong>37 hospitals had no directory record</strong>, likely closed or merged. 29 had published ratios, so instead of dropping them I kept them with a flag (<code>is_in_hospital_directory = false</code>).</li>
         <li><strong>Small groups don't compare well.</strong> I grouped CMS's 10 ownership types into 4, and reported 95% confidence ranges so a reader can see which gaps are real.</li>
         <li><strong>Leading zeros matter.</strong> Facility IDs and ZIP codes stay as text so values like <code>01234</code> survive the joins.</li>
+        <li><strong>Separating signal from luck.</strong> Nearly half of all ratios sit above 1.0, so "worse on every condition" happens by chance more than it sounds. A permutation test put a number on that and led to a stricter flag.</li>
+        <li><strong>Dollars CMS doesn't publish.</strong> I rebuilt each hospital's base payments from the IPPS impact file and checked the result against a published count and an upper bound, rather than reporting an unverified total.</li>
+        <li><strong>Overlapping years.</strong> Each program year covers three years of discharges, so neighbouring years share two thirds of their data. I compared FY 2023 with FY 2026, which share none, to avoid mistaking reused data for stability.</li>
         <li><strong>Tableau Public can't read BigQuery</strong>, so a small export script writes the dashboard tables to CSV.</li>
       </ul>
     </div>
@@ -212,7 +258,7 @@
   <section class="case-section case-grid">
     <h2>What I learned</h2>
     <div class="prose">
-      <p>The pipeline was the easy part to describe and the hard part to get right. Most of the work was deciding what the data actually means: what a missing value represents, which hospitals belong in a comparison, and how to word a finding so it doesn't claim more than the data supports. These results are associations, not causes, and the write-up says so.</p>
+      <p>The pipeline was the easy part to describe and the hard part to get right. Most of the work was deciding what the data actually means: what a missing value represents, which hospitals belong in a comparison, and how to word a finding so it doesn't claim more than the data supports. The biggest lesson was to test my own findings: the first version of this project said for-profit ownership was a common thread among problem hospitals, and the stricter analysis showed it isn't. These results are associations, not causes, and the write-up says so.</p>
     </div>
   </section>
 
