@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email A/B Test · Anthony Agyemang</title>
+  <meta name="description" content="A 64,000-customer email experiment analyzed end to end: Snowflake and dbt pipeline, power analysis, corrected tests, a targeting rule that failed on held-out data, and a launch recommendation.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Email A/B Test: Analysis & Launch Recommendation · Anthony Agyemang">
+  <meta property="og:description" content="A 64,000-customer email experiment analyzed end to end, from a tested Snowflake and dbt pipeline to a launch recommendation and an interactive planner.">
+  <meta property="og:url" content="https://aagyemang6.github.io/projects/email-campaign-ab-test.html">
+  <meta property="og:image" content="https://aagyemang6.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anthony Agyemang, Data Analyst and Analytics Engineering portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d3461'/><text x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'>AA</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+    .compare div { border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+    .compare b { display: block; font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .compare span { font-size: 0.85rem; color: var(--muted); }
+    .compare .down b { color: var(--orange); }
+    @media (max-width: 520px) { .compare { grid-template-columns: 1fr; } }
+    .checks { list-style: none; padding: 0; }
+    .checks li { position: relative; padding-left: 28px; }
+    .checks li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--navy); font-weight: 800; }
+    .callout { border-left: 3px solid var(--navy); background: var(--navy-soft); padding: 16px 20px; border-radius: 0 12px 12px 0; margin: 8px 0 20px; }
+    .callout p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Anthony Agyemang<span>.</span></a>
+    <div class="nav-links">
+      <a href="../index.html#projects" class="keep">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact" class="keep">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+
+  <header class="case-hero">
+    <a class="back" href="../index.html#projects">← All projects</a>
+    <div class="eyebrow">Case study · Experimentation</div>
+    <h1>Email A/B Test: Analysis &amp; Launch Recommendation</h1>
+    <p class="lead">An online retailer emailed 64,000 customers a men's offer, a women's offer, or nothing. I built a tested pipeline, measured what each email earned, checked whether targeting customers would earn more, and wrote the launch call.</p>
+    <div class="btns">
+      <a class="btn primary" href="email-campaign-planner.html">Try the campaign planner →</a>
+      <a class="btn" href="https://github.com/aagyemang6/email-campaign-ab-test" target="_blank" rel="noopener">View on GitHub ↗</a>
+    </div>
+
+    <div class="meta">
+      <div><h4>My role</h4>Solo: pipeline, analysis and recommendation</div>
+      <div><h4>Date</h4>December 2026</div>
+      <div><h4>Stack</h4>Snowflake · dbt · Python (SciPy, statsmodels) · Git</div>
+      <div><h4>Data</h4>Kevin Hillstrom's MineThatData email experiment (2008), public</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b>+$0.77</b><span>extra spend per customer from the men's email</span></div>
+      <div class="stat"><b>~$49K</b><span>extra sales in two weeks across 64,000 customers</span></div>
+      <div class="stat"><b>32</b><span>dbt data tests, including a sample ratio check</span></div>
+      <div class="stat"><b>−24%</b><span>a targeting rule's value on fresh data vs the data it was found in</span></div>
+    </div>
+  </header>
+
+  <section class="case-section case-grid">
+    <h2>The question</h2>
+    <div class="prose">
+      <p>Should the retailer send its men's merchandise email, its women's email, or neither, and should different customers get different emails? A useful answer has to say who to send to, what it's worth after costs, and how sure we can be.</p>
+      <p><strong>Who it's for:</strong> an e-commerce marketing lead deciding the next send.</p>
+      <p class="muted">This is a public dataset, not a test I ran. I did the pipeline, analysis and recommendation.</p>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>How I built it</h2>
+    <div>
+      <div class="flow">
+        <div class="step"><b>Raw CSV</b><span>64,000 customers, 3 random groups</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Snowflake</b><span>bulk load, reconciled to the file</span></div>
+        <div class="arrow">→</div>
+        <div class="step hl"><b>dbt</b><span>one tested analysis table</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Python</b><span>power, tests, intervals</span></div>
+        <div class="arrow">→</div>
+        <div class="step"><b>Decision</b><span>memo and planner</span></div>
+      </div>
+      <div class="prose">
+        <ul>
+          <li><strong>Snowflake set up the way a data team would:</strong> a small warehouse that pauses itself, a monthly credit cap, a role with only the access the pipeline needs, and a service login that uses a key instead of a password. The load checks itself against the source file: row counts, group sizes and dollar totals all match, and re-running it doesn't duplicate data.</li>
+          <li><strong>dbt models and 32 data tests.</strong> Beyond the usual key and value checks, custom tests fail the build if the three groups are further from equal thirds than chance allows (a sample ratio mismatch, the most common way experiments silently break), if purchases and spend don't line up, or if the held-out split is lopsided.</li>
+          <li><strong>The analysis plan was written before any test was run</strong>, fixing the main metric (extra spend per customer), the comparisons, the correction for running several tests, and the decision rule.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>What the test showed</h2>
+    <div>
+      <div class="panel">
+        <div class="panel-title">Results over the two weeks after the send</div>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th></th><th class="num">No email</th><th class="num">Women's email</th><th class="num">Men's email</th></tr></thead>
+            <tbody>
+              <tr><td>Spend per customer</td><td class="num">$0.65</td><td class="num">$1.08</td><td class="num"><b>$1.42</b></td></tr>
+              <tr><td>Extra spend vs no email</td><td class="num">–</td><td class="num">+$0.42<br><span class="muted">$0.17 to $0.68</span></td><td class="num"><b>+$0.77</b><br><span class="muted">$0.49 to $1.06</span></td></tr>
+              <tr><td>Purchase rate</td><td class="num">0.57%</td><td class="num">0.88%</td><td class="num"><b>1.25%</b></td></tr>
+              <tr><td>Site visit rate</td><td class="num">10.6%</td><td class="num">15.1%</td><td class="num"><b>18.3%</b></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="panel-note">Ranges are 95% confidence intervals. All differences from no email are significant after a Holm correction for three comparisons.</p>
+      </div>
+      <ol class="finding-list prose">
+        <li><strong>Both emails work, and the men's email works best.</strong> It roughly doubles spend per customer. It beats the women's email by $0.35, but that interval runs from $0.03 to $0.66, so the size of the edge is uncertain.</li>
+        <li><strong>The test was big enough.</strong> Before reading results, I calculated the smallest lift it could reliably detect: $0.32 per customer. Both emails clear it; the gap between the two emails is right at the edge, which is why its interval nearly touches zero.</li>
+        <li><strong>Revenue data needs care.</strong> Only 578 of 64,000 customers bought anything. I checked the standard tests against a bootstrap that makes no assumptions about the shape of the data; they agree to within a cent.</li>
+        <li><strong>A popular variance-reduction method didn't help, and I reported that.</strong> CUPED, which adjusts for what customers did before the test, narrowed the intervals by only 0.2%: last year's spending barely predicts whether someone buys in a given two weeks.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>Does targeting pay?</h2>
+    <div>
+      <div class="prose">
+        <p>An early look suggested past men's buyers respond more to the men's email. Before building on that, I tested it properly.</p>
+        <ul>
+          <li><strong>No customer segment held up.</strong> Of the five segments I planned to check, none showed a different response once corrected for checking five (smallest adjusted p = 0.26).</li>
+          <li><strong>The best-looking rule failed on fresh data.</strong> I let the code search all five segments for the best rule using half the customers, then scored it on the other half, which it had never seen.</li>
+        </ul>
+      </div>
+      <div class="compare">
+        <div><b>$1.65</b><span>per customer, on the half it was chosen from</span></div>
+        <div class="down"><b>$1.26</b><span>on fresh customers: $0.02 <em>worse</em> than the men's email to everyone (range −$0.24 to +$0.19)</span></div>
+      </div>
+      <div class="prose" style="margin-top:20px">
+        <p>The rule had fit chance patterns. On a slide it would have looked like a win. To confirm the one pattern that came closest, a dedicated test would need about <strong>77,000</strong> emailed customers, or about <strong>307,000</strong> if the real gap is half what this test showed.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>Recommendation</h2>
+    <div>
+      <div class="callout prose">
+        <p><strong>Send the men's email to everyone on the list.</strong> Don't target by segment yet. Track unsubscribes from the first send, since list fatigue is the real cost and this data doesn't measure it. Fund a targeting test only if the list can give it about 77,000 customers.</p>
+      </div>
+      <div class="prose">
+        <p>It pays for itself many times over: at a 30% margin, emailing stays profitable up to 23¢ per send (15¢ at the cautious end of the estimate), while sends usually cost a fraction of a cent.</p>
+      </div>
+      <a class="embed" href="email-campaign-planner.html">
+        <span class="embed-cta" style="border-top:0">Try other plans in the interactive campaign planner →</span>
+      </a>
+    </div>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>Checks that make it trustworthy</h2>
+    <ul class="checks prose">
+      <li>Analysis plan written before any test was run</li>
+      <li>Randomization verified: group sizes and every pre-test customer attribute balanced</li>
+      <li>Load reconciled to the source file; dbt tests stop the build on bad data</li>
+      <li>Power calculated, so a "no difference" result can be read correctly</li>
+      <li>Multiple comparisons corrected (Holm)</li>
+      <li>Targeting rule judged only on customers it wasn't built from</li>
+      <li>Limits stated: two-week window, no unsubscribe data, 2008 data from one retailer</li>
+    </ul>
+  </section>
+
+  <section class="case-section case-grid">
+    <h2>What I learned</h2>
+    <div class="prose">
+      <p>The most valuable result was a negative one. A segment pattern that looked promising didn't survive a fair test, and a rule that looked strong fell apart on fresh data. Writing the plan first and holding data back are what made that visible, and they're the difference between a recommendation that sounds right and one that is.</p>
+    </div>
+  </section>
+
+  <section class="case-section">
+    <div class="next-project">
+      <div>
+        <div class="eyebrow">Previous project</div>
+        <h2 style="margin:0">Northwind BI: SQL, Python &amp; Tableau</h2>
+      </div>
+      <a class="btn primary" href="northwind-bi.html">View case study →</a>
+    </div>
+  </section>
+</main>
+
+<footer>© 2026 Anthony Agyemang · <a href="https://www.linkedin.com/in/anthony-agyemang-4a8788219" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aagyemang6" target="_blank" rel="noopener">GitHub</a> · <a href="../index.html">Back to portfolio</a></footer>
+</body>
+</html>

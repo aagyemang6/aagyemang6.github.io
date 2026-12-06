@@ -90,7 +90,8 @@ code { font-family: var(--mono); font-size: 0.88em; background: var(--navy-soft)
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
 .stat b { display: block; font-size: 2rem; font-weight: 800; color: var(--navy); letter-spacing: -0.03em; line-height: 1.1; }
 .stat span { font-size: 0.9rem; color: var(--muted); }
-@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .stats { gap: 10px; } .stat { padding: 14px; } .stat b { font-size: 1.6rem; } .stat span { font-size: 0.85rem; } }
 
 /* ===== Project cards ===== */
 .cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; margin-top: 40px; }
