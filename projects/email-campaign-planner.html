@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email Campaign Planner · Anthony Agyemang</title>
+  <meta name="description" content="Interactive planner built on a 64,000-customer email experiment: choose who gets which email and see the expected extra profit, with its uncertainty range.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Email Campaign Planner · Anthony Agyemang">
+  <meta property="og:description" content="Choose who gets which email and see the expected extra profit from a real 64,000-customer experiment, with its uncertainty range.">
+  <meta property="og:url" content="https://aagyemang6.github.io/projects/email-campaign-planner.html">
+  <meta property="og:image" content="https://aagyemang6.github.io/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Anthony Agyemang, Data Analyst and Analytics Engineering portfolio">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231d3461'/><text x='32' y='42' font-family='Arial' font-weight='700' font-size='26' fill='white' text-anchor='middle'>AA</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    /* Chart marks: site orange for "your plan", site blue for the fixed plans (validated: lightness, chroma, CVD and contrast all pass) */
+    .planner { --plan: #d9622b; --std: #2f6db5; --grid: #e6e3dc; }
+    .planner-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 28px; align-items: start; margin-top: 8px; }
+    @media (max-width: 900px) { .planner-grid { grid-template-columns: 1fr; } }
+    .planner .panel { margin: 0; }
+    .ctl-label { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+    .ctl-block + .ctl-block { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+    select.seg { width: 100%; font: inherit; font-size: 0.95rem; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
+    .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+    .presets button { font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--navy); background: var(--navy-soft); border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    .presets button:hover { background: #d9e2f1; }
+    .presets button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+    .group-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+    .group-row:last-child { border-bottom: 0; }
+    .group-name { font-weight: 600; font-size: 0.95rem; line-height: 1.3; }
+    .group-name small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+    .seg-btns { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+    .seg-btns label { position: relative; }
+    .seg-btns input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .seg-btns span { display: block; padding: 6px 11px; font-size: 0.8rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .seg-btns label + label span { border-left: 1px solid var(--line); }
+    .seg-btns input:checked + span { background: var(--navy); color: #fff; }
+    .seg-btns input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: -2px; }
+    @media (max-width: 420px) { .group-row { grid-template-columns: 1fr; } }
+    .slider { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 12px; align-items: center; margin-bottom: 14px; }
+    .slider label { font-size: 0.9rem; font-weight: 600; }
+    .slider small { display: block; font-weight: 400; color: var(--muted); font-size: 0.8rem; }
+    .slider output { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--navy); }
+
+    .hero-num { font-size: clamp(2.2rem, 5vw, 3rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .hero-sub { color: var(--muted); font-size: 0.95rem; margin: 6px 0 0; }
+    .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+    .kpi { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+    .kpi b { display: block; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi span { font-size: 0.82rem; color: var(--muted); line-height: 1.4; display: block; }
+    @media (max-width: 480px) { .kpis { grid-template-columns: 1fr; } }
+
+    .ci-chart { margin-top: 26px; }
+    .ci-row { display: grid; grid-template-columns: 132px minmax(0, 1fr) 62px; gap: 10px; align-items: center; height: 40px; }
+    .ci-row .name { font-size: 0.85rem; font-weight: 600; line-height: 1.2; }
+    .ci-row .val { font-size: 0.85rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+    .ci-track { position: relative; height: 40px; }
+    .ci-zero { position: absolute; top: 0; bottom: 0; width: 1px; background: #b9b4aa; }
+    .ci-gridline { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--grid); }
+    .ci-line { position: absolute; top: 19px; height: 2px; border-radius: 2px; }
+    .ci-dot { position: absolute; top: 14px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--surface); }
+    .ci-hit { position: absolute; inset: 0; cursor: default; }
+    .ci-axis { display: grid; grid-template-columns: 132px minmax(0, 1fr) 62px; gap: 10px; }
+    .ci-ticks { position: relative; height: 22px; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ci-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+    .ci-caption { font-size: 0.8rem; color: var(--muted); margin: 4px 0 0; }
+    @media (max-width: 480px) { .ci-row, .ci-axis { grid-template-columns: 92px minmax(0, 1fr) 54px; } .ci-row .name { font-size: 0.78rem; } }
+    .tip { position: fixed; z-index: 20; pointer-events: none; background: #141a26; color: #fff; font-size: 0.8rem; line-height: 1.45; padding: 8px 11px; border-radius: 8px; max-width: 240px; opacity: 0; transition: opacity .1s; }
+    .tip b { display: block; }
+    .note { border-left: 3px solid var(--orange); background: #fbf1ea; padding: 12px 16px; border-radius: 0 10px 10px 0; font-size: 0.9rem; margin-top: 22px; }
+    .note[hidden] { display: none; }
+    details.data { margin-top: 22px; font-size: 0.9rem; }
+    details.data summary { cursor: pointer; font-weight: 600; color: var(--navy); }
+    details.data table { margin-top: 10px; font-size: 0.82rem; }
+    .loading { color: var(--muted); }
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap">
+    <a class="brand" href="../index.html">Anthony Agyemang<span>.</span></a>
+    <div class="nav-links">
+      <a href="../index.html#projects" class="keep">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact" class="keep">Contact</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap planner">
+  <header class="case-hero" style="padding-bottom: 28px">
+    <a class="back" href="email-campaign-ab-test.html">← Case study</a>
+    <div class="eyebrow">Interactive tool · Email A/B test</div>
+    <h1>Email campaign planner</h1>
+    <p class="lead">An online retailer tested a men's email, a women's email and no email on 64,000 customers. Decide who gets which email, set your costs, and see what the experiment says the plan would earn.</p>
+  </header>
+
+  <div class="planner-grid" id="app">
+    <section class="panel" aria-labelledby="plan-h">
+      <h2 id="plan-h" class="panel-title" style="font-size:1.1rem">Your plan</h2>
+      <p class="panel-note" style="margin:0 0 18px">Start from a preset or build your own.</p>
+
+      <div class="ctl-block">
+        <span class="ctl-label" id="presets-l">Presets</span>
+        <div class="presets" id="presets" role="group" aria-labelledby="presets-l"></div>
+      </div>
+
+      <div class="ctl-block">
+        <label class="ctl-label" for="seg">Split customers by</label>
+        <select class="seg" id="seg"></select>
+        <div id="groups" style="margin-top:10px"><p class="loading">Loading the experiment data…</p></div>
+      </div>
+
+      <div class="ctl-block">
+        <span class="ctl-label">Assumptions</span>
+        <div class="slider">
+          <label for="margin">Gross margin<small>Share of each extra sales dollar kept after the cost of goods</small></label>
+          <output id="margin-out" for="margin"></output>
+          <input type="range" id="margin" min="20" max="70" step="5" value="40">
+        </div>
+        <div class="slider">
+          <label for="cost">Cost per email sent<small>Sending, design and list costs, per customer emailed</small></label>
+          <output id="cost-out" for="cost"></output>
+          <input type="range" id="cost" min="0" max="30" step="0.5" value="1">
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="result-h" aria-live="polite">
+      <h2 id="result-h" class="ctl-label">Extra profit per customer, vs sending nothing</h2>
+      <div class="hero-num" id="hero">–</div>
+      <p class="hero-sub" id="hero-sub"></p>
+
+      <div class="kpis">
+        <div class="kpi"><b id="total">–</b><span id="total-sub">Extra profit across all 64,000 customers, over the two weeks</span></div>
+        <div class="kpi"><b id="vs">–</b><span id="vs-sub">Compared with the men's email to everyone</span></div>
+      </div>
+
+      <div class="ci-chart" id="chart" role="img" aria-label=""></div>
+      <p class="ci-caption">Dots are the best estimate; lines are the 95% range from 1,000 bootstrap resamples of the experiment. Hover a row for details.</p>
+
+      <div class="note" id="note" hidden>
+        <b>These numbers flatter rules you design here.</b> You're choosing groups with the same data that scores them, so chance differences look like real ones. In the project's held-out check, the best-looking targeting rule scored $1.65 per customer on the half of customers it was chosen from, but $1.26 on the other half, no better than the men's email to everyone.
+      </div>
+
+      <details class="data">
+        <summary>Show the numbers behind this plan</summary>
+        <div class="table-scroll" id="table"></div>
+      </details>
+    </section>
+  </div>
+
+  <section class="case-section case-grid" style="margin-top:56px">
+    <h2>How it works</h2>
+    <div class="prose">
+      <p>Customers were randomly split three ways, so the spend of customers who happened to get a given email shows what that email does for a group like them. A plan's value is each group's share of customers times the spend of that group under the email you chose, minus what the same group spent with no email. Extra spend becomes profit at your margin, minus the cost of each email sent.</p>
+      <p>The range comes from resampling the experiment 1,000 times and recomputing the plan on each copy, so it shows how much the answer could move by chance. All numbers come from the project's tested Snowflake and dbt pipeline. <a href="email-campaign-ab-test.html">Read the case study</a>.</p>
+    </div>
+  </section>
+</main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<footer>© 2026 Anthony Agyemang · <a href="https://www.linkedin.com/in/anthony-agyemang-4a8788219" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://github.com/aagyemang6" target="_blank" rel="noopener">GitHub</a> · <a href="../index.html">Back to portfolio</a></footer>
+
+<script>
+(() => {
+  const ARMS = ["control", "mens_email", "womens_email"];
+  const ARM_SHORT = { control: "None", mens_email: "Men's", womens_email: "Women's" };
+  const PRESETS = [
+    { id: "mens", label: "Men's email to everyone", seg: "everyone", assign: { all: "mens_email" } },
+    { id: "womens", label: "Women's email to everyone", seg: "everyone", assign: { all: "womens_email" } },
+    { id: "none", label: "No email", seg: "everyone", assign: { all: "control" } },
+    { id: "split", label: "Men's to past men's buyers, women's to the rest", seg: "bought_mens", assign: { yes: "mens_email", no: "womens_email" } },
+    { id: "tier", label: "The rule that looked best", seg: "spend_tier", assign: { "under $100": "womens_email", "$100-$350": "mens_email", "$350+": "mens_email" } },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  // U+2060 (word joiner) keeps a sign on the same line as its number.
+  const money = (x, d = 2) => (x < 0 ? "−⁠" : "") + "$" + Math.abs(x).toFixed(d);
+  const signed = (x, d = 2) => (x > 0 ? "+⁠" : x < 0 ? "−⁠" : "") + "$" + Math.abs(x).toFixed(d);
+  const thousands = (x) => (x < 0 ? "−⁠" : "") + "$" + Math.round(Math.abs(x) / 1000).toLocaleString("en-US") + "K";
+  const quantile = (arr, q) => { const s = [...arr].sort((a, b) => a - b); const i = (s.length - 1) * q, lo = Math.floor(i); return s[lo] + (s[Math.ceil(i)] - s[lo]) * (i - lo); };
+
+  let data, state = { seg: "everyone", assign: { all: "mens_email" } };
+
+  // Extra profit per customer for a plan: for each group, share x (margin x extra spend - cost if emailed).
+  function evaluate(segId, assign, margin, cost) {
+    const seg = data.segments.find((s) => s.id === segId);
+    const profit = (means) => seg.groups.reduce((sum, g, k) => {
+      const arm = assign[g.id];
+      const m = means(g, k);
+      return sum + g.share * (margin * (m[arm] - m.control) - (arm === "control" ? 0 : cost));
+    }, 0);
+    const point = profit((g) => g.mean_spend);
+    const draws = Array.from({ length: data.draws }, (_, i) =>
+      profit((g) => ({ control: g.draws.control[i], mens_email: g.draws.mens_email[i], womens_email: g.draws.womens_email[i] })));
+    return { point, draws, low: quantile(draws, 0.025), high: quantile(draws, 0.975) };
+  }
+
+  function renderGroups() {
+    const seg = data.segments.find((s) => s.id === state.seg);
+    $("groups").innerHTML = seg.groups.map((g) => `
+      <div class="group-row">
+        <div class="group-name">${g.label}<small>${Math.round(g.share * 100)}% of customers · ${g.customers.toLocaleString("en-US")}</small></div>
+        <div class="seg-btns" role="radiogroup" aria-label="Email for ${g.label}">
+          ${ARMS.map((a) => `<label><input type="radio" name="g-${g.id}" value="${a}" ${state.assign[g.id] === a ? "checked" : ""}><span>${ARM_SHORT[a]}</span></label>`).join("")}
+        </div>
+      </div>`).join("");
+    seg.groups.forEach((g) => document.querySelectorAll(`input[name="g-${CSS.escape(g.id)}"]`).forEach((input) =>
+      input.addEventListener("change", () => { state.assign[g.id] = input.value; update(); })));
+  }
+
+  function setPlan(segId, assign) {
+    state.seg = segId;
+    const seg = data.segments.find((s) => s.id === segId);
+    state.assign = Object.fromEntries(seg.groups.map((g) => [g.id, assign[g.id] || "mens_email"]));
+    $("seg").value = segId;
+    renderGroups();
+    update();
+  }
+
+  function renderChart(rows, margin) {
+    const lo = Math.min(0, ...rows.map((r) => r.low)), hi = Math.max(0, ...rows.map((r) => r.high));
+    const pad = (hi - lo) * 0.06 || 0.05;
+    const step = (hi - lo) > 0.6 ? 0.2 : (hi - lo) > 0.25 ? 0.1 : 0.05;
+    const min = Math.floor((lo - pad) / step) * step, max = Math.ceil((hi + pad) / step) * step;
+    const x = (v) => ((v - min) / (max - min)) * 100;
+    const ticks = []; for (let t = min; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(2));
+    const grid = ticks.map((t) => `<div class="ci-gridline" style="left:${x(t)}%"></div>`).join("");
+    $("chart").innerHTML = rows.map((r, i) => `
+      <div class="ci-row">
+        <div class="name">${r.name}</div>
+        <div class="ci-track">
+          ${grid}<div class="ci-zero" style="left:${x(0)}%"></div>
+          <div class="ci-line" style="left:${x(r.low)}%;width:${Math.max(x(r.high) - x(r.low), 0.5)}%;background:${r.color}"></div>
+          <div class="ci-dot" style="left:${x(r.point)}%;background:${r.color}"></div>
+          <div class="ci-hit" data-i="${i}" tabindex="0" aria-label="${r.name}: ${money(r.point)} per customer, 95% range ${money(r.low)} to ${money(r.high)}"></div>
+        </div>
+        <div class="val">${money(r.point)}</div>
+      </div>`).join("") + `
+      <div class="ci-axis"><div></div><div class="ci-ticks"></div><div></div></div>`;
+    // Label ticks at least 60px apart, measured on the rendered track, always keeping $0.
+    const ticksEl = $("chart").querySelector(".ci-ticks");
+    const spacing = ticksEl.clientWidth / Math.max(ticks.length - 1, 1);
+    const labelEvery = Math.max(1, Math.ceil(60 / spacing));
+    const zeroIndex = ticks.indexOf(0);
+    ticksEl.innerHTML = ticks.filter((_, i) => (i - zeroIndex) % labelEvery === 0)
+      .map((t) => `<span style="left:${x(t)}%">${money(t)}</span>`).join("");
+    $("chart").setAttribute("aria-label", "Extra profit per customer with 95% ranges: " + rows.map((r) => `${r.name} ${money(r.point)}`).join(", "));
+
+    const tip = $("tip");
+    $("chart").querySelectorAll(".ci-hit").forEach((el) => {
+      const r = rows[+el.dataset.i];
+      const show = (cx, cy) => {
+        tip.innerHTML = `<b>${r.name}</b>${money(r.point)} extra profit per customer<br>95% range ${money(r.low)} to ${money(r.high)}<br>${thousands(r.point * data.customers)} across ${data.customers.toLocaleString("en-US")} customers`;
+        tip.style.left = Math.min(cx + 14, window.innerWidth - 254) + "px"; tip.style.top = cy + 14 + "px"; tip.style.opacity = 1;
+      };
+      el.addEventListener("mousemove", (e) => show(e.clientX, e.clientY));
+      el.addEventListener("focus", () => { const b = el.getBoundingClientRect(); show(b.left + b.width / 2, b.bottom - 10); });
+      ["mouseleave", "blur"].forEach((ev) => el.addEventListener(ev, () => { tip.style.opacity = 0; }));
+    });
+  }
+
+  function renderTable(margin, cost) {
+    const seg = data.segments.find((s) => s.id === state.seg);
+    $("table").innerHTML = `<table><thead><tr><th>Group</th><th class="num">Share</th><th class="num">No email</th><th class="num">Men's</th><th class="num">Women's</th><th>Your pick</th><th class="num">Extra profit</th></tr></thead><tbody>${
+      seg.groups.map((g) => {
+        const arm = state.assign[g.id], m = g.mean_spend;
+        const p = margin * (m[arm] - m.control) - (arm === "control" ? 0 : cost);
+        return `<tr><td>${g.label}</td><td class="num">${Math.round(g.share * 100)}%</td>${ARMS.map((a) => `<td class="num">${money(m[a])}</td>`).join("")}<td>${ARM_SHORT[arm]}</td><td class="num">${money(p)}</td></tr>`;
+      }).join("")}</tbody></table><p class="panel-note">Spend per customer over two weeks in each experiment group; extra profit per customer in the group, at your margin and cost.</p>`;
+  }
+
+  function update() {
+    const margin = +$("margin").value / 100, cost = +$("cost").value / 100;
+    $("margin-out").textContent = Math.round(margin * 100) + "%";
+    $("cost-out").textContent = (cost * 100).toFixed(1) + "¢";
+
+    const plan = evaluate(state.seg, state.assign, margin, cost);
+    const std = (assign) => evaluate("everyone", { all: assign }, margin, cost);
+    const mens = std("mens_email"), womens = std("womens_email"), none = std("control");
+
+    $("hero").textContent = money(plan.point);
+    $("hero-sub").textContent = `95% range ${money(plan.low)} to ${money(plan.high)} per customer`;
+    $("total").textContent = thousands(plan.point * data.customers);
+    $("total-sub").textContent = `Extra profit across all ${data.customers.toLocaleString("en-US")} customers over two weeks (range ${thousands(plan.low * data.customers)} to ${thousands(plan.high * data.customers)})`;
+
+    const diff = plan.draws.map((d, i) => d - mens.draws[i]);
+    const isMens = state.seg === "everyone" ? state.assign.all === "mens_email" : Object.values(state.assign).every((a) => a === "mens_email");
+    if (isMens) {
+      $("vs").textContent = "$0.00";
+      $("vs-sub").textContent = "This is the men's email to everyone, the project's recommendation";
+    } else {
+      const beats = diff.filter((d) => d > 0).length / diff.length;
+      $("vs").textContent = signed(plan.point - mens.point);
+      $("vs-sub").textContent = `vs men's email to everyone (range ${signed(quantile(diff, 0.025))} to ${signed(quantile(diff, 0.975))}); ahead in ${Math.round(beats * 100)}% of resamples`;
+    }
+
+    renderChart([
+      { name: "Your plan", ...plan, color: "var(--plan)" },
+      { name: "Men's email to all", ...mens, color: "var(--std)" },
+      { name: "Women's email to all", ...womens, color: "var(--std)" },
+      { name: "No email", ...none, color: "var(--std)" },
+    ], margin);
+    renderTable(margin, cost);
+    $("note").hidden = state.seg === "everyone" || new Set(Object.values(state.assign)).size === 1;
+
+    document.querySelectorAll("#presets button").forEach((b) => {
+      const p = PRESETS.find((x) => x.id === b.dataset.id);
+      const same = p.seg === state.seg && Object.entries(p.assign).every(([k, v]) => state.assign[k] === v);
+      b.setAttribute("aria-pressed", same ? "true" : "false");
+    });
+  }
+
+  fetch("data/email-planner.json")
+    .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then((json) => {
+      data = json;
+      $("seg").innerHTML = data.segments.map((s) => `<option value="${s.id}">${s.label}</option>`).join("");
+      $("seg").addEventListener("change", () => setPlan($("seg").value, {}));
+      $("presets").innerHTML = PRESETS.map((p) => `<button type="button" data-id="${p.id}" aria-pressed="false">${p.label}</button>`).join("");
+      document.querySelectorAll("#presets button").forEach((b) => b.addEventListener("click", () => {
+        const p = PRESETS.find((x) => x.id === b.dataset.id); setPlan(p.seg, p.assign);
+      }));
+      ["margin", "cost"].forEach((id) => $(id).addEventListener("input", update));
+      let resizeTimer; window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(update, 150); });
+      setPlan("everyone", { all: "mens_email" });
+    })
+    .catch(() => { $("groups").innerHTML = '<p class="loading">The experiment data didn\'t load. Refresh the page to try again.</p>'; });
+})();
+</script>
+</body>
+</html>
